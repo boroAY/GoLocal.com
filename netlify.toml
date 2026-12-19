@@ -1,5 +1,0 @@
-[build]
-  # The site is a single static page (GoLocal.html) with no npm build step.
-  # Copy it into the publish folder as the homepage.
-  command = "mkdir -p public && cp GoLocal.html public/index.html && cp GoLocal.html public/GoLocal.html"
-  publish = "public"
