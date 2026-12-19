@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoLocal — Cars, Salons & Dining Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .hidden-tab { display: none; }
+        .active-nav { color: #2563eb; border-bottom: 2px solid #2563eb; }
+        .card-lift { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .card-lift:hover { transform: translateY(-3px); box-shadow: 0 12px 24px -10px rgba(15, 23, 42, 0.16); }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col antialiased selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-[60] hidden items-center gap-3 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-xl border border-slate-700/60">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-message">Updated</span>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="bg-white/90 backdrop-blur-md shadow-sm sticky top-0 z-40 border-b border-slate-200/70">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center gap-3">
+                <div class="flex items-center space-x-2 cursor-pointer group shrink-0" onclick="switchTab('cars')">
+                    <div class="w-9 h-9 rounded-xl bg-blue-600/10 flex items-center justify-center group-hover:bg-blue-600/20 transition">
+                        <i class="fa-solid fa-location-crosshairs text-blue-600 text-lg"></i>
+                    </div>
+                    <span class="text-xl font-extrabold tracking-tight text-slate-900">Go<span class="text-blue-600">Local</span></span>
+                </div>
+
+                <div class="hidden lg:flex space-x-6 h-full items-center">
+                    <button onclick="switchTab('cars')" id="nav-cars" class="h-full flex items-center text-sm font-medium active-nav transition">Research Cars</button>
+                    <button onclick="switchTab('sell')" id="nav-sell" class="h-full flex items-center text-sm font-medium text-slate-600 hover:text-blue-600 transition">Sell a Car</button>
+                    <button onclick="switchTab('places')" id="nav-places" class="h-full flex items-center text-sm font-medium text-slate-600 hover:text-blue-600 transition">Salons & Dining</button>
+                    <button onclick="switchTab('pricing')" id="nav-pricing" class="h-full flex items-center text-sm font-medium text-slate-600 hover:text-blue-600 transition">
+                        Plans <span class="ml-1.5 bg-blue-100 text-blue-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full">PRO</span>
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap justify-end">
+                    <span id="current-plan-badge" class="hidden xl:inline-block bg-slate-100 text-slate-600 text-xs font-semibold px-2.5 py-1 rounded-full">Free Plan</span>
+
+                    <!-- State & Country Bar -->
+                    <form onsubmit="saveRegion(event)" class="hidden sm:flex items-center bg-slate-100 border border-slate-200/80 rounded-full pl-3 pr-1 py-0.5 gap-1.5 focus-within:ring-2 focus-within:ring-blue-500 focus-within:bg-white transition">
+                        <i class="fa-solid fa-earth-americas text-blue-600 text-xs"></i>
+                        <input id="region-state" type="text" placeholder="State" aria-label="State you live in" class="bg-transparent text-xs text-slate-800 placeholder-slate-400 w-20 md:w-24 outline-none">
+                        <span class="text-slate-300 text-xs">/</span>
+                        <input id="region-country" type="text" placeholder="Country" aria-label="Country you live in" class="bg-transparent text-xs text-slate-800 placeholder-slate-400 w-20 md:w-24 outline-none">
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full transition">Set</button>
+                    </form>
+
+                    <button onclick="getLocation()" class="flex items-center space-x-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-full text-xs font-medium transition shrink-0">
+                        <i class="fa-solid fa-location-dot text-rose-500"></i>
+                        <span id="location-label">Detect Location</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Region Bar -->
+        <div class="sm:hidden border-t border-slate-100 bg-slate-50 px-4 py-2">
+            <form onsubmit="saveRegion(event)" class="flex items-center gap-2">
+                <i class="fa-solid fa-earth-americas text-blue-600 text-xs"></i>
+                <input id="region-state-mobile" type="text" placeholder="State" class="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs outline-none focus:ring-2 focus:ring-blue-500">
+                <input id="region-country-mobile" type="text" placeholder="Country" class="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs outline-none focus:ring-2 focus:ring-blue-500">
+                <button type="submit" class="bg-blue-600 text-white text-xs font-semibold px-3 py-1 rounded-lg">Set</button>
+            </form>
+        </div>
+
+        <!-- Mobile Nav -->
+        <div class="lg:hidden flex justify-around border-t border-slate-100 bg-white py-2 text-xs font-semibold">
+            <button onclick="switchTab('cars')" id="mnav-cars" class="text-blue-600 px-2 py-1">Cars</button>
+            <button onclick="switchTab('sell')" id="mnav-sell" class="text-slate-600 px-2 py-1">Sell</button>
+            <button onclick="switchTab('places')" id="mnav-places" class="text-slate-600 px-2 py-1">Places</button>
+            <button onclick="switchTab('pricing')" id="mnav-pricing" class="text-slate-600 px-2 py-1">Plans</button>
+        </div>
+    </nav>
+
+    <!-- AD BANNER (Hidden automatically on Premium!) -->
+    <div id="ad-banner" class="bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-50 border-b border-amber-200/80 py-2.5 px-4">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-amber-950">
+            <span class="flex items-center flex-wrap gap-1.5">
+                <span class="bg-amber-200 text-amber-950 font-bold px-1.5 py-0.5 rounded">AD</span>
+                <span id="ad-copy">Save up to 30% on Auto Insurance today! Sponsored Partner.</span>
+            </span>
+            <button onclick="switchTab('pricing')" class="text-blue-700 font-bold hover:underline whitespace-nowrap">Remove all ads with Premium ($50/mo) →</button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full">
+
+        <!-- TAB 1: RESEARCH & BUY CARS -->
+        <section id="tab-cars">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Research & Buy Cars</h1>
+                    <p class="text-sm text-slate-500 mt-0.5">Compare specs, mileage, and prices from verified sellers.</p>
+                </div>
+                <div class="relative w-full md:w-72">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="car-search" oninput="renderCars()" placeholder="Search make, model, or fuel..." class="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none shadow-sm">
+                </div>
+            </div>
+
+            <div id="cars-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </section>
+
+        <!-- TAB 2: SELL A CAR -->
+        <section id="tab-sell" class="hidden-tab max-w-2xl mx-auto">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 md:p-8">
+                <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-5 mb-6">
+                    <div>
+                        <h1 class="text-2xl font-bold text-slate-900">List Your Car on GoLocal</h1>
+                        <p class="text-sm text-slate-500 mt-0.5">Reach local buyers instantly. Fee adjusts with your plan.</p>
+                    </div>
+                    <span id="sell-fee-badge" class="bg-blue-50 text-blue-700 font-bold px-3 py-1 rounded-full text-sm shrink-0">$100 Fee</span>
+                </div>
+
+                <form id="sell-form" onsubmit="handleCarSubmit(event)" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Make & Model</label>
+                            <input type="text" id="sell-name" required placeholder="e.g. 2023 Honda Civic" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Asking Price ($)</label>
+                            <input type="number" id="sell-price" min="1" required placeholder="22000" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Fuel / Mileage</label>
+                            <input type="text" id="sell-spec" required placeholder="e.g. Petrol • 18 km/l" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Seller Location</label>
+                            <input type="text" id="sell-location" required placeholder="e.g. Downtown / Kochi" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Image URL (optional)</label>
+                        <input type="url" id="sell-image" placeholder="https://..." class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+
+                    <div class="bg-slate-50 p-4 rounded-xl border border-dashed border-slate-300 mt-4">
+                        <div class="flex justify-between text-sm font-semibold mb-1">
+                            <span id="sell-fee-label">Standard Car Listing Fee</span>
+                            <span id="sell-fee-amount" class="text-slate-900">$100.00</span>
+                        </div>
+                        <p id="sell-fee-note" class="text-xs text-slate-500">Upgrade to Pro ($80/car) or Premium ($50/car + Featured Badge) in Plans.</p>
+                    </div>
+
+                    <button type="submit" id="sell-submit-btn" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold py-3 rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-lock"></i> Pay $100 & Publish Listing
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- TAB 3: NEARBY SALONS & RESTAURANTS -->
+        <section id="tab-places" class="hidden-tab">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Nearby Salons & Restaurants</h1>
+                    <p class="text-sm text-slate-500 mt-0.5">Discover top-rated local spots and reserve your time.</p>
+                </div>
+                <div class="flex gap-2 flex-wrap">
+                    <button id="filter-all" onclick="filterPlaces('all')" class="px-4 py-1.5 rounded-full text-sm font-medium bg-slate-900 text-white transition">All</button>
+                    <button id="filter-salon" onclick="filterPlaces('salon')" class="px-4 py-1.5 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">Salons</button>
+                    <button id="filter-restaurant" onclick="filterPlaces('restaurant')" class="px-4 py-1.5 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">Restaurants</button>
+                </div>
+            </div>
+
+            <div id="places-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </section>
+
+        <!-- TAB 4: PRICING PLANS -->
+        <section id="tab-pricing" class="hidden-tab">
+            <div class="text-center max-w-2xl mx-auto mb-10">
+                <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Choose Your GoLocal Plan</h1>
+                <p class="text-sm text-slate-500 mt-2">More savings and advantages with Pro. Zero ads and VIP perks with Premium.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+                <!-- Free Plan -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col">
+                    <h3 class="text-lg font-bold text-slate-900">Basic</h3>
+                    <p class="text-xs text-slate-500 mt-1">For casual browsing & booking.</p>
+                    <div class="my-6">
+                        <span class="text-3xl font-extrabold text-slate-900">$0</span>
+                        <span class="text-sm text-slate-500">/month</span>
+                    </div>
+                    <ul class="space-y-3 text-sm text-slate-600 mb-8 flex-grow">
+                        <li><i class="fa-solid fa-check text-emerald-500 mr-2"></i>Browse & research cars</li>
+                        <li><i class="fa-solid fa-check text-emerald-500 mr-2"></i>Find & book nearby salons & dining</li>
+                        <li><i class="fa-solid fa-check text-emerald-500 mr-2"></i>Standard car listing ($100/car)</li>
+                        <li class="text-slate-400"><i class="fa-solid fa-xmark mr-2"></i>Contains sponsored ads</li>
+                    </ul>
+                    <button id="btn-plan-Free" onclick="selectPlan('Free', 0)" class="w-full py-2.5 rounded-xl border border-slate-300 font-semibold text-sm hover:bg-slate-50 transition">Select Free</button>
+                </div>
+
+                <!-- Pro Plan -->
+                <div class="bg-white rounded-2xl border-2 border-blue-600 p-6 shadow-md flex flex-col relative">
+                    <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-blue-600 text-white text-[11px] font-bold px-3 py-0.5 rounded-full uppercase tracking-wider">Most Popular</span>
+                    <h3 class="text-lg font-bold text-slate-900">Pro</h3>
+                    <p class="text-xs text-slate-500 mt-1">More advantages for active buyers & explorers.</p>
+                    <div class="my-6">
+                        <span class="text-3xl font-extrabold text-slate-900">$12</span>
+                        <span class="text-sm text-slate-500">/month</span>
+                    </div>
+                    <ul class="space-y-3 text-sm text-slate-700 mb-8 flex-grow">
+                        <li><i class="fa-solid fa-check text-blue-600 mr-2"></i>Everything in Basic</li>
+                        <li><i class="fa-solid fa-check text-blue-600 mr-2"></i><strong>20% off</strong> car listing fee ($80/car)</li>
+                        <li><i class="fa-solid fa-check text-blue-600 mr-2"></i>Priority salon & restaurant bookings</li>
+                        <li><i class="fa-solid fa-check text-blue-600 mr-2"></i>Instant price-drop alerts on saved cars</li>
+                        <li><i class="fa-solid fa-check text-blue-600 mr-2"></i>Fewer ads across listings</li>
+                        <li><i class="fa-solid fa-check text-blue-600 mr-2"></i><strong>5% cashback</strong> on partner bookings</li>
+                    </ul>
+                    <button id="btn-plan-Pro" onclick="selectPlan('Pro', 12)" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition">Upgrade to Pro ($12/mo)</button>
+                </div>
+
+                <!-- Premium Plan -->
+                <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-lg flex flex-col relative">
+                    <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-400 text-slate-900 text-[11px] font-bold px-3 py-0.5 rounded-full uppercase tracking-wider">Ad-Free VIP</span>
+                    <h3 class="text-lg font-bold">Premium</h3>
+                    <p class="text-xs text-slate-400 mt-1">Maximum advantages, dealers & zero ads.</p>
+                    <div class="my-6">
+                        <span class="text-3xl font-extrabold">$50</span>
+                        <span class="text-sm text-slate-400">/month</span>
+                    </div>
+                    <ul class="space-y-3 text-sm text-slate-200 mb-8 flex-grow">
+                        <li><i class="fa-solid fa-check text-amber-400 mr-2"></i>Everything in Pro</li>
+                        <li><i class="fa-solid fa-ban text-amber-400 mr-2"></i><strong>100% Ad-Free</strong> experience</li>
+                        <li><i class="fa-solid fa-check text-amber-400 mr-2"></i><strong>50% off</strong> car listing fee ($50/car)</li>
+                        <li><i class="fa-solid fa-check text-amber-400 mr-2"></i><strong>Featured</strong> top placement for your cars</li>
+                        <li><i class="fa-solid fa-check text-amber-400 mr-2"></i>Free car history & valuation reports</li>
+                        <li><i class="fa-solid fa-check text-amber-400 mr-2"></i>Unlimited direct seller contacts</li>
+                        <li><i class="fa-solid fa-check text-amber-400 mr-2"></i>24/7 VIP concierge & <strong>10% cashback</strong></li>
+                    </ul>
+                    <button id="btn-plan-Premium" onclick="selectPlan('Premium', 50)" class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold text-sm transition">Go Premium ($50/mo)</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Booking Modal -->
+    <div id="booking-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4" onclick="if(event.target === this) closeModal()">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h3 id="modal-title" class="text-lg font-bold text-slate-900">Book Appointment</h3>
+                    <p id="modal-perk" class="text-xs text-blue-600 font-medium hidden"></p>
+                </div>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form onsubmit="confirmBooking(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Your Name</label>
+                    <input type="text" id="booking-name" required placeholder="John Doe" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
+                        <input type="date" id="booking-date" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Time</label>
+                        <input type="time" id="booking-time" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Guests / Service Note</label>
+                    <input type="text" id="booking-note" placeholder="e.g. Table for 2 / Haircut & Beard" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl transition">Confirm Booking</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200/80 py-6 text-center text-xs text-slate-500">
+        GoLocal Prototype • Payments, subscriptions ($12/mo Pro, $50/mo Premium ad-free), & bookings are simulated locally.
+    </footer>
+
+    <script>
+        const FALLBACK_CAR_IMG = "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=600&q=80";
+        const FALLBACK_PLACE_IMG = "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=80";
+
+        let currentPlan = localStorage.getItem('golocal_plan') || 'Free';
+        let currentRegion = JSON.parse(localStorage.getItem('golocal_region') || 'null') || { state: '', country: '' };
+        let currentPlaceFilter = 'all';
+        let activeBookingTarget = '';
+
+        const planFees = { Free: 100, Pro: 80, Premium: 50 };
+        const planMeta = {
+            Free: {
+                badge: 'Free Plan',
+                badgeClass: 'bg-slate-100 text-slate-600',
+                label: 'Standard Car Listing Fee',
+                note: 'Upgrade to Pro ($80/car) or Premium ($50/car + Featured Badge) in Plans.',
+                adCopy: 'Save up to 30% on Auto Insurance today! Sponsored Partner.'
+            },
+            Pro: {
+                badge: 'Pro Plan • 5% Cashback',
+                badgeClass: 'bg-blue-100 text-blue-700',
+                label: 'Pro Car Listing Fee (20% Off)',
+                note: 'Priority bookings & 5% cashback active. Upgrade to Premium for zero ads & Featured placement.',
+                adCopy: 'Fewer ads on Pro: Get 0% APR financing on certified hybrids.'
+            },
+            Premium: {
+                badge: 'Premium VIP • Ad-Free',
+                badgeClass: 'bg-amber-100 text-amber-900',
+                label: 'Premium Listing Fee (50% Off + Featured)',
+                note: 'Includes Featured top placement, free history report & 10% booking cashback.',
+                adCopy: ''
+            }
+        };
+
+        const defaultCars = [
+            { name: "2024 Toyota Camry Hybrid", price: 28900, spec: "Hybrid • 22 km/l • Automatic", location: "2.4 km away", featured: false, img: "https://images.unsplash.com/photo-1621007947382-bb3c3994e3fb?auto=format&fit=crop&w=600&q=80" },
+            { name: "2022 Hyundai Creta SX", price: 16500, spec: "Diesel • 20 km/l • Manual", location: "4.1 km away", featured: false, img: "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=600&q=80" },
+            { name: "2023 Tesla Model 3", price: 38000, spec: "Electric • 500 km range", location: "5.8 km away", featured: false, img: "https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=600&q=80" }
+        ];
+
+        let cars = JSON.parse(localStorage.getItem('golocal_cars') || 'null') || defaultCars;
+
+        const places = [
+            { name: "Luxe Studio Salon", type: "salon", rating: "4.8", distance: "0.8 km away", desc: "Haircuts, styling, grooming & spa treatments.", img: "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=600&q=80" },
+            { name: "Spice Garden Bistro", type: "restaurant", rating: "4.7", distance: "1.2 km away", desc: "Local favorites, grills, and fresh seafood.", img: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=600&q=80" },
+            { name: "Urban Blade Barbers", type: "salon", rating: "4.9", distance: "1.5 km away", desc: "Classic cuts, beard trims, and hot towel shaves.", img: "https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=600&q=80" },
+            { name: "The Courtyard Cafe", type: "restaurant", rating: "4.6", distance: "2.0 km away", desc: "Artisan coffee, wood-fired pizza, and brunch.", img: "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=600&q=80" }
+        ];
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+        }
+
+        function showToast(message, icon = 'fa-circle-check text-emerald-400') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            document.getElementById('toast-icon').className = `fa-solid ${icon}`;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 3200);
+        }
+
+        function syncRegionInputs() {
+            const pairs = [
+                ['region-state', 'region-country'],
+                ['region-state-mobile', 'region-country-mobile']
+            ];
+            pairs.forEach(([sId, cId]) => {
+                const sEl = document.getElementById(sId);
+                const cEl = document.getElementById(cId);
+                if (sEl) sEl.value = currentRegion.state || '';
+                if (cEl) cEl.value = currentRegion.country || '';
+            });
+
+            const parts = [currentRegion.state, currentRegion.country].filter(Boolean);
+            const label = document.getElementById('location-label');
+            if (parts.length) {
+                label.textContent = parts.join(', ');
+                document.getElementById('sell-location').placeholder = `e.g. ${parts.join(', ')}`;
+            } else {
+                label.textContent = 'Detect Location';
+                document.getElementById('sell-location').placeholder = 'e.g. Downtown / Kochi';
+            }
+        }
+
+        function saveRegion(event) {
+            event.preventDefault();
+            const isMobile = event.target.querySelector('#region-state-mobile') !== null;
+            const state = document.getElementById(isMobile ? 'region-state-mobile' : 'region-state').value.trim();
+            const country = document.getElementById(isMobile ? 'region-country-mobile' : 'region-country').value.trim();
+
+            currentRegion = { state, country };
+            localStorage.setItem('golocal_region', JSON.stringify(currentRegion));
+            syncRegionInputs();
+
+            const summary = [state, country].filter(Boolean).join(', ');
+            showToast(summary ? `Location set to ${summary}.` : 'Cleared state and country.');
+        }
+
+        function switchTab(tab) {
+            ['cars', 'sell', 'places', 'pricing'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden-tab');
+                const navBtn = document.getElementById(`nav-${t}`);
+                const mNavBtn = document.getElementById(`mnav-${t}`);
+                if (navBtn) {
+                    navBtn.classList.remove('active-nav');
+                    navBtn.classList.add('text-slate-600');
+                }
+                if (mNavBtn) {
+                    mNavBtn.classList.remove('text-blue-600');
+                    mNavBtn.classList.add('text-slate-600');
+                }
+            });
+            document.getElementById(`tab-${tab}`).classList.remove('hidden-tab');
+            const activeNav = document.getElementById(`nav-${tab}`);
+            const activeMNav = document.getElementById(`mnav-${tab}`);
+            if (activeNav) {
+                activeNav.classList.add('active-nav');
+                activeNav.classList.remove('text-slate-600');
+            }
+            if (activeMNav) {
+                activeMNav.classList.add('text-blue-600');
+                activeMNav.classList.remove('text-slate-600');
+            }
+        }
+
+        function selectPlan(planName, price) {
+            currentPlan = planFees[planName] !== undefined ? planName : 'Free';
+            localStorage.setItem('golocal_plan', currentPlan);
+
+            const meta = planMeta[currentPlan];
+            const fee = planFees[currentPlan];
+
+            const badge = document.getElementById('current-plan-badge');
+            badge.textContent = meta.badge;
+            badge.className = `hidden xl:inline-block text-xs font-semibold px-2.5 py-1 rounded-full ${meta.badgeClass}`;
+
+            const adBanner = document.getElementById('ad-banner');
+            if (currentPlan === 'Premium') {
+                adBanner.classList.add('hidden');
+            } else {
+                adBanner.classList.remove('hidden');
+                document.getElementById('ad-copy').textContent = meta.adCopy;
+            }
+
+            document.getElementById('sell-fee-badge').textContent = `$${fee} Fee`;
+            document.getElementById('sell-fee-label').textContent = meta.label;
+            document.getElementById('sell-fee-amount').textContent = `$${fee}.00`;
+            document.getElementById('sell-fee-note').textContent = meta.note;
+
+            const featuredTag = currentPlan === 'Premium' ? ' + Featured' : '';
+            document.getElementById('sell-submit-btn').innerHTML =
+                `<i class="fa-solid fa-lock"></i> Pay $${fee} & Publish Listing${featuredTag}`;
+
+            ['Free', 'Pro', 'Premium'].forEach(p => {
+                const btn = document.getElementById(`btn-plan-${p}`);
+                if (!btn) return;
+                btn.disabled = p === currentPlan;
+                btn.classList.toggle('opacity-60', p === currentPlan);
+                btn.classList.toggle('cursor-default', p === currentPlan);
+            });
+
+            showToast(price === 0 ? 'Switched to Basic (Free) plan.' : `Activated ${currentPlan} ($${price}/mo) — listing fee now $${fee}.`);
+        }
+
+        function renderCars() {
+            const q = (document.getElementById('car-search').value || '').trim().toLowerCase();
+            const grid = document.getElementById('cars-grid');
+
+            const sorted = [...cars].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
+            const filtered = sorted.filter(c =>
+                c.name.toLowerCase().includes(q) || c.spec.toLowerCase().includes(q) || c.location.toLowerCase().includes(q)
+            );
+
+            if (!filtered.length) {
+                grid.innerHTML = `<div class="col-span-full bg-white border border-slate-200 rounded-2xl p-10 text-center text-sm text-slate-500">No cars match "<strong>${escapeHtml(q)}</strong>".</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(car => `
+                <article class="bg-white rounded-2xl border ${car.featured ? 'border-amber-400 ring-2 ring-amber-400/20' : 'border-slate-200/80'} overflow-hidden shadow-sm card-lift flex flex-col">
+                    <div class="relative h-48 bg-slate-100">
+                        <img src="${escapeHtml(car.img || FALLBACK_CAR_IMG)}" onerror="this.src='${FALLBACK_CAR_IMG}'" alt="${escapeHtml(car.name)}" class="w-full h-full object-cover">
+                        ${car.featured ? '<span class="absolute top-3 left-3 bg-amber-400 text-slate-900 text-[11px] font-extrabold px-2.5 py-1 rounded-full shadow"><i class="fa-solid fa-crown mr-1"></i>FEATURED</span>' : ''}
+                    </div>
+                    <div class="p-5 flex flex-col flex-grow">
+                        <div class="flex items-start justify-between gap-2">
+                            <h3 class="font-bold text-slate-900 text-base leading-snug">${escapeHtml(car.name)}</h3>
+                            <span class="font-extrabold text-blue-600 text-base shrink-0">$${Number(car.price).toLocaleString()}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-2">${escapeHtml(car.spec)}</p>
+                        <div class="mt-auto pt-4 flex items-center justify-between text-xs text-slate-500 border-t border-slate-100">
+                            <span><i class="fa-solid fa-location-dot text-slate-400 mr-1"></i>${escapeHtml(car.location)}</span>
+                            <button onclick="showToast('Seller contact sent for ${escapeHtml(car.name.replace(/'/g, ''))}')" class="text-blue-600 font-semibold hover:underline">Contact Seller</button>
+                        </div>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        function handleCarSubmit(event) {
+            event.preventDefault();
+            const name = document.getElementById('sell-name').value.trim();
+            const price = Number(document.getElementById('sell-price').value);
+            const spec = document.getElementById('sell-spec').value.trim();
+            const location = document.getElementById('sell-location').value.trim();
+            const img = document.getElementById('sell-image').value.trim() || FALLBACK_CAR_IMG;
+
+            cars.unshift({
+                name,
+                price,
+                spec,
+                location,
+                featured: currentPlan === 'Premium',
+                img
+            });
+            localStorage.setItem('golocal_cars', JSON.stringify(cars));
+
+            event.target.reset();
+            syncRegionInputs();
+            renderCars();
+            switchTab('cars');
+            showToast(`Published "${name}" ($${planFees[currentPlan]} fee simulated).`);
+        }
+
+        function filterPlaces(type) {
+            currentPlaceFilter = type;
+            ['all', 'salon', 'restaurant'].forEach(t => {
+                const btn = document.getElementById(`filter-${t}`);
+                const active = t === type;
+                btn.className = active
+                    ? 'px-4 py-1.5 rounded-full text-sm font-medium bg-slate-900 text-white transition'
+                    : 'px-4 py-1.5 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition';
+            });
+            renderPlaces();
+        }
+
+        function renderPlaces() {
+            const grid = document.getElementById('places-grid');
+            const list = currentPlaceFilter === 'all' ? places : places.filter(p => p.type === currentPlaceFilter);
+
+            grid.innerHTML = list.map(p => `
+                <article class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm card-lift flex flex-col">
+                    <div class="relative h-44 bg-slate-100">
+                        <img src="${escapeHtml(p.img)}" onerror="this.src='${FALLBACK_PLACE_IMG}'" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover">
+                        <span class="absolute top-3 right-3 bg-white/95 text-slate-900 text-xs font-bold px-2.5 py-1 rounded-full shadow-xs">
+                            <i class="fa-solid fa-star text-amber-400 mr-1"></i>${escapeHtml(p.rating)}
+                        </span>
+                    </div>
+                    <div class="p-5 flex flex-col flex-grow">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="font-bold text-slate-900 text-base">${escapeHtml(p.name)}</h3>
+                            <span class="text-[11px] uppercase font-bold tracking-wide px-2 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(p.type)}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1.5">${escapeHtml(p.desc)}</p>
+                        <div class="mt-auto pt-4 flex items-center justify-between border-t border-slate-100">
+                            <span class="text-xs text-slate-500"><i class="fa-solid fa-route mr-1"></i>${escapeHtml(p.distance)}</span>
+                            <button onclick="openModal('${escapeHtml(p.name.replace(/'/g, ''))}')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition">Book Now</button>
+                        </div>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        function openModal(placeName) {
+            activeBookingTarget = placeName;
+            document.getElementById('modal-title').textContent = `Book ${placeName}`;
+            const perk = document.getElementById('modal-perk');
+            if (currentPlan === 'Premium') {
+                perk.textContent = 'VIP Concierge active • 10% simulated cashback';
+                perk.classList.remove('hidden');
+            } else if (currentPlan === 'Pro') {
+                perk.textContent = 'Priority slot active • 5% simulated cashback';
+                perk.classList.remove('hidden');
+            } else {
+                perk.classList.add('hidden');
+            }
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('booking-date').min = today;
+            document.getElementById('booking-date').value = today;
+
+            const modal = document.getElementById('booking-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('booking-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmBooking(event) {
+            event.preventDefault();
+            const date = document.getElementById('booking-date').value;
+            const time = document.getElementById('booking-time').value;
+            closeModal();
+            showToast(`Booked ${activeBookingTarget} for ${date} at ${time}.`);
+        }
+
+        function getLocation() {
+            const label = document.getElementById('location-label');
+            if (!navigator.geolocation) {
+                label.textContent = 'Kerala, India';
+                showToast('Geolocation unavailable; using Kerala, India.', 'fa-circle-info text-blue-400');
+                return;
+            }
+            label.textContent = 'Locating...';
+            navigator.geolocation.getCurrentPosition(
+                pos => {
+                    const lat = pos.coords.latitude.toFixed(2);
+                    const lon = pos.coords.longitude.toFixed(2);
+                    label.textContent = `${lat}, ${lon}`;
+                    showToast('Location updated.');
+                },
+                () => {
+                    const fallback = [currentRegion.state, currentRegion.country].filter(Boolean).join(', ') || 'Kerala, India';
+                    label.textContent = fallback;
+                    showToast(`Permission denied; using ${fallback}.`, 'fa-circle-info text-amber-400');
+                }
+            );
+        }
+
+        // Initial boot
+        syncRegionInputs();
+        selectPlan(currentPlan, currentPlan === 'Free' ? 0 : currentPlan === 'Pro' ? 12 : 50);
+        renderCars();
+        renderPlaces();
+    </script>
+</body>
+</html>
